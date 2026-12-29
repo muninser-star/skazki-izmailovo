@@ -37,31 +37,14 @@ function show(title,html,img='',label=''){
 modal.onclick=e=>{if(e.target===modal)modal.close()}
 function detail(i){
  let [img,name,author,desc,note]=toys[i]
- show(name,'<p>'+desc+'</p>'+(note?'<p><small>'+note+'</small></p>':'')+'<button class="visit" onclick="detail('+(i+1)%toys.length+')">Следующий экспонат →</button><button class="gold locate" onclick="focusExhibit('+i+')">К витрине</button><button class="visit locate" onclick="showModel('+i+')">Повернуть в 3D</button>',img,author)
+ show(name,'<p>'+desc+'</p>'+(note?'<p><small>'+note+'</small></p>':'')+'<button class="visit" onclick="detail('+(i+1)%toys.length+')">Следующий экспонат →</button><button class="gold locate" onclick="focusExhibit('+i+')">К витрине</button>',img,author)
 }
 function collection(){show('Экспонаты','<div class="grid">'+toys.map((t,i)=>'<button onclick="detail('+i+')"><img src="'+src(i)+'" alt="">'+t[1]+'</button>').join('')+'</div>')}
 const official='<a target="_blank" rel="noopener" href="https://www.kremlin-izmailovo.com/muzey-avtorskikh-kukol-skazki-na-vse-vremena">Страница музея ↗</a>'
-function about(){show('Сказки на все времена','<p>В Кремле в Измайлово собрали более двух тысяч кукол и игрушек. Коллекция растёт уже больше 25 лет.</p><p>Маршрут начинается с народных промыслов и кукол-оберегов. Дальше встречаются герои сказок Пушкина, Гауфа и Андерсена. Отдельная часть музея посвящена японским легендам.</p><p>Милена Курганова и Денис Хлыбов, создатели проекта, проводят экскурсии по всей коллекции и отдельно по японской экспозиции. В музее можно пройти семейный квест, расписать матрёшку или фарфоровую фигурку.</p><h3>Что искать в витринах</h3><p>В японской коллекции загляните за красные ворота тории. Среди лис и воинов спрятались кошки с поднятой лапой. В снежном городе Яны Боевой найдите маленькую Лину и её необычного спутника.</p><h3>О виртуальной прогулке</h3><p>Фотографии и видео сняты в музее. Интерьер и фигурки смоделированы по этой съёмке. Планировка, размеры и детали со скрытых сторон приблизительны. В меню витрин можно сравнить модели с оригиналами.</p><button class="visit" onclick="visit()">Спланировать посещение</button><br>'+official,'hall','Музей авторских кукол')}
+function about(){show('Сказки на все времена','<p>В Кремле в Измайлово собрали более двух тысяч кукол и игрушек. Коллекция растёт уже больше 25 лет.</p><p>Маршрут начинается с народных промыслов и кукол-оберегов. Дальше встречаются герои сказок Пушкина, Гауфа и Андерсена. Отдельная часть музея посвящена японским легендам.</p><p>Милена Курганова и Денис Хлыбов, создатели проекта, проводят экскурсии по всей коллекции и отдельно по японской экспозиции. В музее можно пройти семейный квест, расписать матрёшку или фарфоровую фигурку.</p><h3>Что искать в витринах</h3><p>В японской коллекции загляните за красные ворота тории. Среди лис и воинов спрятались кошки с поднятой лапой. В снежном городе Яны Боевой найдите маленькую Лину и её необычного спутника.</p><h3>О виртуальной прогулке</h3><p>В основе прогулки — фотографии и панорамы, собранные из видео музея. Положение витрин и расстояния между ними приблизительны. Нажмите на метку «+», чтобы прочитать историю игрушки.</p><button class="visit" onclick="visit()">Спланировать посещение</button><br>'+official,'hall','Музей авторских кукол')}
 function visit(){show('Как посетить','<p>Москва, Измайловское шоссе, 73Ж<br>Кремль в Измайлово, метро «Партизанская»</p><p>Ежедневно с 11:00 до 18:00<br>Последний вход в 17:40</p><p>Полный билет — 500 ₽, льготный — 300 ₽.<br>Билеты продаются в музее. Квест входит в стоимость.</p><h3>Кураторские экскурсии 12+</h3><p>В субботу и воскресенье в 12:00 и 15:00. Продолжительность 1–1,5 часа, до 10 человек. Стоимость — 1 000 ₽ с участника. Обязательна предварительная запись.</p><p><a href="tel:+79104526286">+7 (910) 452-62-86</a><br><a href="tel:+79160371624">+7 (916) 037-16-24</a></p><p>Перед поездкой проверьте расписание и цены.</p>'+official)}
 document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('nav').classList.remove('open')})
 // Each exhibit is positioned by fractional coordinates on its original photograph.
-const scenes=[
- ['japan','Японские легенды',3145/1126],
- ['festival','Праздник кукол',2954/1035],
- ['gate','Ворота тории',1.35],
- ['samurai','Самураи',2292/1227],
- ['spirit','Лиса Кицунэ',2179/907],
- ['luck','Кошки и тануки',2114/1112],
- ['tales','Сказки Гауфа',2597/1091],
- ['knights','Рыцари и королевы',2220/1127],
- ['dolls','Авторские куклы',2106/1010],
- ['steam','Русский стимпанк',.5625],
- ['snow','Снежный город',.757],
- ['horses','Монгольские сказки',1.35]
-].map(([file,name,aspect],id)=>{
- const clip=!['gate','snow','horses'].includes(file)
- return {file,name,aspect,id,clip,path:(clip?'tour/':'media/')+file+'.jpg'}
-})
 const exhibits=[
  {toy:0,scene:'dolls',x:.85,y:.32,rx:.052,ry:.23},
  {toy:1,scene:'spirit',x:.167,y:.68,rx:.10,ry:.29},
@@ -76,5 +59,5 @@ const exhibits=[
 window.addEventListener('keydown',e=>{
  if(modal.open)return
  if(e.key==='Escape')$('nav').classList.remove('open')
- if($('#tour').hidden&&$('#pano').hidden&&['ArrowRight','ArrowLeft'].includes(e.key))selectToy(current+(e.key==='ArrowRight'?1:-1))
+ if($('#tour').hidden&&['ArrowRight','ArrowLeft'].includes(e.key))selectToy(current+(e.key==='ArrowRight'?1:-1))
 })
