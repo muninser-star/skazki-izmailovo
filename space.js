@@ -6,10 +6,11 @@ const gallery=$('#tour'),stage=$('#stage'),map=$('#map'),marks=$('#markers')
 const photos=[],surfaces=[],hot=[],steps=[],keys=new Set(),touches=new Map()
 const room={left:-5,right:5,near:-6.5,far:7}
 const island={left:-.65,right:1.28,near:-2.39,far:4.48}
-const position={x:-2.42,z:-1.68,yaw:-.31,pitch:-.155,zoom:1}
+const position={x:-1.95,z:-2.35,yaw:-.289,pitch:-.11,zoom:1}
 const eye=1.43
 let gl,world,cam,ray,frame=0,last=0,motion=null,dirty=true,drag=null,closest=null,overview=false
-const url=key=>['gate','snow','birds','horses','hall'].includes(key)?'media/':['japan','festival','samurai','spirit','luck','tales','knights','dolls'].includes(key)?'tour/':'route/'
+const originals=new Set('armour entrance fans fantasy festival hall porcelain portraits royal wood writers'.split(' '))
+const url=key=>originals.has(key)?'lens/':['gate','snow','birds','horses','hall'].includes(key)?'media/':['japan','festival','samurai','spirit','luck','tales','knights','dolls'].includes(key)?'tour/':'route/'
 function run(x,z,r,items){
  const a=PI*r/2
  for(const [key,name,width,lo=0,hi=1,bottom=.35,top=2.49] of items){
@@ -20,34 +21,35 @@ function run(x,z,r,items){
  }
 }
 run(-5,-6.5,0,[
- ['festival','Праздник кукол',3.04,.22,.818,.42,2.4],
+ ['festival','Праздник кукол',3.04,0,.808,.25,2.57],
  ['gate','Ворота тории',3.42,0,.875,0,2.81],
- ['armour','Самурайские доспехи',1.22,.335,.713,.45,2.22],
- ['samurai','Самураи',2.32,.15,.804,.47,2.22]])
+ ['armour','Самурайские доспехи',1.86,0,1,.34,2.37],
+ ['samurai','Самураи',1.68,.15,.715,.34,2.37]])
 run(5,-6.5,-1,[
  ['spirit','Лиса Кицунэ',3.44,0,.934,.47,2.19],
  ['kappa','Каппа и талисманы',2.16,.037,.623,.47,2.19],
  ['luck','Кошки и тануки',3.22,.022,.933,.36,2.24],
  ['catshelf','Кокэси',3.1,.145,.995,.25,2.36],
- ['porcelain','Фарфоровые миниатюры',1.58,0,.995,.16,2.44]])
+ ['porcelain','Мастерская росписи',1.58,0,1,.16,2.44]])
 run(5,7,2,[
- ['wood','Деревянные куклы',2.36,0,1,.48,2.44],
- ['hall','Общий вид музея',3.65,0,1,0,2.57],
- ['writers','Мир литературы',1.63,0,1,.16,2.44],
- ['snow','Снежный город',2.36,0,1,.03,2.65]])
+ ['wood','Сказочная башня',1.92,0,1,.12,2.4],
+ ['portraits','Портреты и Страна чудес',2.45,0,1,.12,2.4],
+ ['hall','Куклы у арочного окна',1.64,0,1,0,2.96],
+ ['writers','Сказки у фонаря',2.25,0,1,.08,2.4],
+ ['snow','Снежный город',1.74,0,1,.03,2.56]])
 run(-5,7,1,[
  ['birds','Хозяин птиц',2.4,0,1,.36,2.33],
  ['horses','Монгольские сказки',2.55,0,1,.32,2.31],
- ['entrance','Японские миниатюры',1.83,0,.616,.16,2.39],
+ ['entrance','Куклы в народных костюмах',1.83,0,1,.16,2.39],
  ['japan','Японские легенды',4.54,.013,.969,.49,2.26],
- ['fans','Веера и драконы',2.18,.283,.718,.49,2.26]])
+ ['fans','Японские миниатюры',2.18,0,1,.25,2.57]])
 run(-.65,-2.39,-1,[
  ['tales','Сказки Гауфа',2.88,0,.812,.48,2.05],
- ['royal','Герои европейских сказок',1.69,.294,.851,.35,2.05],
+ ['royal','Герои европейских сказок',1.69,0,1,.17,2.05],
  ['knights','Рыцари и королевы',2.3,.22,.995,.43,2.05]])
 run(-.65,4.48,0,[['dolls','Авторские куклы',1.93,0,.956,.62,2.05]])
 run(1.28,4.48,1,[
- ['fantasy','Стойкий оловянный солдатик',2.08,.063,.825,.35,2.05],
+ ['fantasy','Герои детских книг',2.08,0,1,.5,2.05],
  ['steamwide','Русский стимпанк',1.99,.05,1,.35,2.05],
  ['gnomes','Оркестр гномов',2.8,0,1,.53,2.05]])
 run(1.28,-2.39,2,[['musicians','Бременские музыканты',1.93,0,1,0,2.05]])
@@ -62,13 +64,13 @@ function makeWorld(){
  cam=new T.PerspectiveCamera(68,1,.024,48);ray=new T.Raycaster()
  const loader=new T.TextureLoader()
  function load(path){
-  const t=loader.load(window.localSpace?.[path]||path,()=>{dirty=true})
+  const t=loader.load(window.localSpace?.[path.split('?')[0]]||path,()=>{dirty=true})
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy())
   return t
  }
  function mat(color,map=null){return new T.MeshBasicMaterial({color,map})}
  const metal=mat(0x242123),trim=mat(0x625e56),wood=mat(0xc69e70,load('interior/grain.jpg'))
- const shade=mat(0x302a24),plaster=mat(0xd7c9b9),white=mat(0xfaf5e9)
+ const shade=mat(0x302a24),plaster=mat(0xddd4c8),white=mat(0xfaf5e9)
  function mesh(parent,g,m,x,y,z){
   const o=new T.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o
  }
@@ -93,9 +95,17 @@ function makeWorld(){
  box(world,metal,.315,2.065,1.045,1.96,.053,6.91)
  box(world,shade,.315,1,1.045,1.922,2,6.864)
  for(const sign of [-1,1]){
-  const panel=box(world,plaster,sign*2.55,3.91,.25,5.75,.09,13.86)
+  const panel=box(world,mat(0xb7b6b4),sign*2.55,3.91,.25,5.75,.09,13.86)
   panel.rotation.z=-sign*.425
-  for(let i=0;i<36;i++)box(world,matRoof(),sign*2.55,3.83,-6.54+i*.39,5.75,.068,.04).rotation.z=panel.rotation.z
+  for(let i=0;i<30;i++){
+   const x=.08+i*.17
+   box(world,matRoof(),sign*x,4.955-x*.452,.25,.058,.068,13.8).rotation.z=panel.rotation.z
+  }
+  for(const z of [-6.4,-3.15,.1,3.35,6.6])box(world,trim,sign*2.55,3.73,z,5.76,.14,.12).rotation.z=panel.rotation.z
+  for(const x of [1.32,3.74]){
+   box(world,trim,sign*x,4.67-x*.452,.25,.16,.07,13.5)
+   box(world,white,sign*x,4.63-x*.452,.25,.117,.013,13.5)
+  }
   box(world,plaster,0,3.18,.25+sign*6.79,10.4,4,.066)
   box(world,metal,sign*2.6,3.48,.25,.043,.045,13.5)
   for(let j=0;j<10;j++){
@@ -105,7 +115,7 @@ function makeWorld(){
    mesh(world,new T.CylinderGeometry(.069,.07,.009,16),white,sign*2.6,3.296,z)
   }
  }
- function matRoof(){return mat(0xb8afa3)}
+ function matRoof(){return mat(0x858585)}
  for(const p of photos){
   const g=new T.Group();world.add(g);g.position.set(p.x,0,p.z);g.rotation.y=p.a
   const w=p.width,h=p.top-p.bottom
@@ -121,7 +131,7 @@ function makeWorld(){
    a.setZ(i,z*meters*weight)
   }
   geom.computeBoundingSphere()
-  const t=load(gate?'space/recess.jpg':'space/'+p.key+'.jpg'),m=mat(0xffffff,t)
+  const t=load(gate?'space/recess.jpg':'space/'+p.key+'.jpg?v=10'),m=mat(0xffffff,t)
   p.mesh=mesh(g,geom,m,0,p.bottom+h/2,0)
   p.mesh.userData.photo=p;p.preview=t;surfaces.push(p.mesh)
   if(gate){
@@ -141,7 +151,7 @@ function makeWorld(){
    box(g,metal,0,p.bottom,.008,w,.019,.042)
    box(g,trim,0,p.bottom+.009,.03,w,.003,.008)
   }
-  if(!gate){
+  if(!gate&&p.key!=='hall'){
 
    box(g,metal,0,p.top+.018,.081,w,.048,.207)
    box(g,trim,0,p.top+.035,.188,w,.011,.014)
@@ -340,7 +350,7 @@ function draw(){
   const side=p?dx*p.nx+dz*p.nz:0
   const X=(q.x+1)*innerWidth/2,Y=(1-q.y)*innerHeight/2
   b.hidden=q.z>1||q.z<0||X<25||X>innerWidth-24||Y<72||Y>innerHeight-(p?100:64)||
-   !line(position,m.pos,-.018)||(p?(side>-.21||d>3.9):(d<1.85||d>6.4||shown.some(s=>Math.hypot(s.X-X,s.Y-Y)<80)))
+   !line(position,m.pos,-.018)||(p?(side>-.21||d>5.05):(d<1.85||d>6.4||shown.some(s=>Math.hypot(s.X-X,s.Y-Y)<80)))
   if(!b.hidden){
    b.style.left=X+'px';b.style.top=Y+'px';shown.push({X,Y})
    if(!p)b.style.transform='scale('+clip(3.5/d,.66,1.15)+')'
@@ -395,7 +405,7 @@ function leave(){
  $('.intro .gold').focus()
 }
 function directory(){
- show('План музея','<p>Нажмите на место на плане или выберите витрину. Золотые точки отмечают игрушки с описаниями.</p><div class="atlas"><canvas id="bigMap" width="600" height="810"></canvas><div class="catalogue">'+photos.map((p,i)=>'<button onclick="visitPhoto(photos['+i+'])"><img loading="lazy" src="space/'+p.key+'.jpg" alt="">'+p.name+'</button>').join('')+'</div>')
+ show('План музея','<p>Нажмите на место на плане или выберите витрину. Золотые точки отмечают игрушки с описаниями.</p><div class="atlas"><canvas id="bigMap" width="600" height="810"></canvas><div class="catalogue">'+photos.map((p,i)=>'<button onclick="visitPhoto(photos['+i+'])"><img loading="lazy" src="space/'+p.key+'.jpg?v=10" alt="">'+p.name+'</button>').join('')+'</div>')
  const el=$('#bigMap');drawMap(el);el.onclick=mapTap
 }
 function help(){
