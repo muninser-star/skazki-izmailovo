@@ -182,7 +182,6 @@ function createRoom(){
  const glass=new T.MeshPhysicalMaterial({color:0xb6dfeb,roughness:.17,metalness:.06,transparent:true,opacity:.068,depthWrite:false,side:T.DoubleSide})
  const shelf=new T.MeshBasicMaterial({color:0x9fd9d6,transparent:true,opacity:.195,depthWrite:false,side:T.DoubleSide})
  const edging=lit(0x679c97),foot=lit(0x302a29),porcelain=lit(0xf2eee3)
- const modelMat=new T.MeshPhongMaterial({vertexColors:true,shininess:24,specular:0x252328})
  // Embossed hardback books sit behind the dolls on selected shelves.
  const library=[
  ['Сказки','Гауф'],['Сказки','Шарль Перро'],['Кот в сапогах','Шарль Перро'],
@@ -214,22 +213,8 @@ function createRoom(){
   for(let i=0;i<34;i++)if(i%9!==8)c.fillRect(21,67+8*i,i%9===7?146:210-(i%5)*7,2)
   c.fillStyle='#8c6255';c.fillRect(21,351,79,6)
  }))
- const themes=[
- [[14,9,23,11],[9,14,29],[12,11,13,23]],
- [[11,10,9,29],[10,9,10],[11,11,11,11,11]],
- [[6,23,6],[9,6,11],[13,12,23,13]],
- [[8,25,11,8],[25,8,25],[9,29,11,10]],
- [[11,6,9,23],[6,1,13],[12,9,11,23]],
- [[5,4,12,4],[12,5,4,11],[4,12,13,5,4]],
- [[15,18,22,28],[7,2,26],[28,22,15,7]],
- [[15,16,15],[16,18,16,15],[28,22,16]],
- [[22,15,28,18],[22,0,28],[26,18,24,13]],
- [[17,27,17],[27,17,27],[17,27,17]],
- [[19,24,19,24],[19,3,24],[28,19,24,19]],
- [[20,21,20],[21,20,21],[24,21,18,20]]
- ]
  function place(group,s,id,variant,x,y,z,h,angle,hero){
-  const obj=new T.Mesh(sculpture(id,variant),modelMat)
+  const obj=new T.Mesh(sculpture(id,variant),finish(id))
   obj.position.set(x,y,z);obj.scale.setScalar(h);obj.rotation.y=angle
   obj.userData={id,variant,s,hero};group.add(obj);models.push(obj);s.items.push(obj)
   plane(group,shade,x,y+.002,z,h*.93,h*.67).rotation.x=-pi/2
@@ -285,14 +270,14 @@ function createRoom(){
    }
    for(let j=0;j<ids.length;j++){
     const id=ids[j],x=(j-(ids.length-1)/2)*(w-.13)/ids.length
-    const hero=row===1&&s.pins.some(p=>p.toy===id)&&!seen.has(id)
+    const hero=s.pins.some(p=>p.toy===id)&&!seen.has(id)
     if(hero)seen.add(id)
     const v=hero?0:(s.id*3+row*2+j)%6
     const z=open?-.299+row*.296:(j%2===1?.098:-.018)
-    const h=(open?.383:.49)*(hero?1.11:1-((j+row*3)%4)*.078)
+    const h=(open?.383:.49)*(hero?1.11:1-((j+row*3)%4)*.035)
     const pedestal=id===17||id===20||id===6?.138:.154
     mesh(group,new T.CylinderGeometry(pedestal,pedestal+.011,.025,20),j%2?foot:porcelain,x,y+.02,z,1,1,1)
-    place(group,s,id,v,x,y+.034,z,h,((s.id+j*3+row)%5-2)*.17,hero)
+    place(group,s,id,v,x,y+.034,z,h,((s.id+j*3+row)%5-2)*.09,hero)
     if(!open||row===2){
      const label=sign(group,designs[id],x,y+.052,open?.454:.329,.285,.081,'#fffbed','#24232a')
      label.rotation.x=-.3;label.userData.object=s.items.at(-1);tags.push(label)
