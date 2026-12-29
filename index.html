@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Сказки на все времена · Музей авторских кукол</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<clipPath id="silhouette" clipPathUnits="objectBoundingBox"><path transform="scale(.00166667 .00117647)" d="M96 53Q100 48 110 50L120 35Q182 75 211 93L244 107L270 129L289 160L326 196L322 201Q355 216 367 245L362 243Q396 280 398 327L416 358L411 363L425 410Q427 457 401 449L389 443L367 456L350 439L331 430L315 435L354 501L370 528L369 540L382 560L372 574Q407 599 400 719L351 733L349 850H243L224 732Q156 752 121 707L143 623L157 572L180 549L167 529L175 490L196 438L181 420L175 391L165 365L160 324L161 289L168 251L164 238L152 239L161 225L155 220L167 129L113 55Q103 74 96 53Z"/></clipPath>
+</defs></svg>
+<main>
+<div class="land"></div><div class="art"><div class="glow"></div><button id="portrait" aria-label="Открыть описание куклы"><img src="media/cover.jpg" alt=""></button><button id="tag"><span>+</span><b></b></button></div><div id="dust"></div>
+<header><button class="logo" onclick="selectToy(0)"><svg viewBox="0 0 64 68" width="55" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 56V33H3L13 16L22 33H18V43H26V25H21L32 6L43 25H38V43H46V33H42L51 16L61 33H57V56M3 57Q32 51 61 57M9 62Q32 57 55 62M32 6V1L41 3L32 5M13 16V10M51 16V10M12 37V42M52 37V42M32 30V36M28 54V49Q32 41 36 49V54M7 33H18M26 25H38M46 33H57"/></svg><span>Музей<br>авторских кукол</span></button>
+<nav><button onclick="tour()">3D-тур</button><button onclick="collection()">Экспонаты</button><button onclick="about()">О музее</button></nav>
+<button class="visit" onclick="visit()"><i data-icon="pin"></i>Как посетить</button><button id="menu" aria-label="Меню" onclick="document.querySelector('nav').classList.toggle('open')">☰</button></header>
+<section class="intro"><div class="place"><span>✦</span> Кремль в Измайлово</div>
+<h1>Сказки на<br>все времена</h1>
+<p>Прогуляйтесь по музею авторских кукол<br>и познакомьтесь с героями любимых сказок.</p>
+<button class="gold" onclick="tour()"><i data-icon="cube"></i>Начать 3D-тур</button></section>
+<footer><div id="thumbs"></div><div class="arrows"><button onclick="selectToy(current-1)" aria-label="Предыдущий экспонат">←</button><span id="counter"></span><button onclick="selectToy(current+1)" aria-label="Следующий экспонат">→</button></div></footer>
+</main>
+<div id="tour" hidden><div id="view"><div id="world"></div></div><div class="topbar"><select aria-label="Выбрать витрину" id="scene" onchange="jump(Number(this.value))"></select><button id="film" onclick="movie()">▶ Видео</button><button class="close" onclick="leave()" aria-label="Выйти из тура">×</button></div>
+<div id="strip"></div><div class="controls"><div>Потяните для обзора · Нажмите на + для описания</div><button onclick="turn(-1)" aria-label="Влево">←</button><button onclick="zoom(-.25)" aria-label="Отдалить">−</button><button onclick="resetView()" aria-label="Вся витрина" title="Вся витрина">⛶</button><button onclick="zoom(.25)" aria-label="Приблизить">+</button><button onclick="turn(1)" aria-label="Вправо">→</button></div></div>
+<dialog><button class="close" onclick="modal.close()" aria-label="Закрыть">×</button><article></article></dialog>
+<script src="app.js"></script></body></html>
