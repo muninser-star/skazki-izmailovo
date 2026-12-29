@@ -2,17 +2,30 @@
 const stage=$('#tour'),view=$('#view'),map=$('#map'),spots=$('#spots'),inspect=$('#inspect')
 const rooms=['Японская коллекция','Сказки и фантазии']
 const pi=Math.PI, clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-const pose={x:.55,z:9.28,yaw:.55,pitch:-.095,zoom:1}
-const layout=[
- [-2.19,7.18,1],[-2.19,4.98,1],[-2.19,2.76,1],[2.21,2.51,-1],[2.21,4.87,-1],[2.21,7.08,-1],
- [-2.28,-2.84,1],[-2.28,-5.03,1],[-2.28,-7.18,1],[2.12,-7.22,-1],[2.12,-4.99,-1],[2.12,-2.83,-1]
+const pose={x:-.32,z:-2.7,yaw:.023,pitch:-.116,zoom:1}
+// Coordinates are estimates. Consecutive runs correspond to the camera sweeps.
+// x, z, front direction (quarter turns), width, index of interactive collection.
+const plan=[
+ [0,-5,0,1.5],[-4.67,-4.73,1,1.87],[-4.67,-7.12,1,2.83,0],[-3.72,-9.74,0,1.97],[-1.72,-9.74,0,1.95,1],[0,-9,0,2.75,2],
+ [1.71,-9.74,0,1.34],[3.57,-9.74,0,2.22,3],[4.67,-7.19,-1,2.96,4],[4.67,-4.62,-1,2.04],[4.67,-2.36,-1,2.39,5],[4.67,-.08,-1,2.08],
+ [.76,-2.25,-1,2.21,6],[.76,-.22,-1,1.78],[.76,1.76,-1,2.1,7],[.76,3.91,-1,2.1,8],[.76,5.87,-1,1.74],[.76,7.54,-1,1.53,9],
+ [4.67,2.01,-1,2.02],[4.67,4.14,-1,2.12],[4.67,6.45,-1,2.28],[-4.67,4.28,1,1.85,10],[-4.67,1.86,1,2.82],[-4.67,-.81,1,2.42,11]
 ]
+const bays=plan.map(([x,z,r,w,id],index)=>{
+ const s=id==null?{id:100+index,pins:[]}:scenes[id]
+ return Object.assign(s,{index,x,z,a:r*pi/2,w,h:w/s.aspect,pins:exhibits.filter(e=>e.scene===s.file)})
+})
 const models=[],tags=[],hideBehind=[],openDisplays=[]
-for(const s of scenes){
- const [x,z,r]=layout[s.id],a=r*pi/2
- const w=[2.1,1.96,1.64,2.1,2.08,1.91,2.02,1.95,2.02,1.5,1.67,1.91][s.id]
- Object.assign(s,{x,z,a,w,h:w/s.aspect,pins:exhibits.filter(e=>e.scene===s.file)})
-}
+const tourOrder=[5,6,7,8,9,10,11,18,19,20,17,16,15,14,13,12,23,22,21,1,2,3,4]
+let guided=false,overview=0,overTarget=0
+const blocks=[
+ {x:.76,z:2.5,a:.72,b:6.04},
+ {x:-2.04,z:-4.13,a:1.04,b:.69},
+ {x:1.01,z:-3.86,a:.59,b:.57},
+ {x:0,z:-9.29,a:1.71,b:1.12}
+]
+const roof=[]
+let enterFromHall=false
 let gl,cam,space,ray,ready=false,dirty=true,last=0,flight=null,drag=null,closest=null
 const buttons=[],keys=new Set(),faces=[],loader=window.THREE&&new THREE.TextureLoader()
 const texture=(w,h,draw)=>{
@@ -43,7 +56,9 @@ function createRoom(){
    site=(modelMatrix*vSite).xyz;
    #include <project_vertex>`)
    shader.fragmentShader='varying vec3 site;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-    vec2 aisle=vec2(abs(site.x)-2.26,mod(abs(site.z)-.975,2.75)-1.375);
+    float island=length(max(abs(site.xz-vec2(.76,2.5))-vec2(.46,5.87),vec2(0.)));
+    float cols=min(4.67-abs(site.x),site.z+9.74);
+    vec2 aisle=vec2(min(island+.41,cols),mod(site.z,2.1)-1.05);
     float h=site.y;
     float wall=5.21-abs(site.x);
     float nearCase=length(max(abs(aisle)-vec2(.4,.96),vec2(0.)));
@@ -114,7 +129,7 @@ function createRoom(){
  }
  for(const d of [-1,1]){
   box(space,plaster,d*5.25,1.55,0,.1,3.1,20.8)
-  box(space,plaster,0,2.77,d*10.35,10.6,5.54,.1)
+  box(space,plaster,0,1.55,d*10.35,10.6,3.1,.1)
   box(space,iron,d*5.17,.085,0,.09,.17,20.8)
   box(space,rib,d*2.64,4.24,0,5.96,.14,20.8).rotation.z=-d*.447
   for(let z=-10;z<=10;z+=.46)box(space,rib,d*2.64,4.158,z,5.96,.061,.041).rotation.z=-d*.447
@@ -136,6 +151,7 @@ function createRoom(){
    box(space,rib,d*5,.457,z+1,.22,.59,1.32)
    for(let i=0;i<17;i++)box(space,cream,d*4.87,.457,z+.41+i*.074,.064,.56,.035)
   }
+  if(d<0)continue
   const end=new T.Group();space.add(end);end.rotation.y=d>0?pi:0
   box(end,oak,0,1.127,-10.258,1.8,2.254,.096)
   for(const k of [-1,1]){
@@ -200,36 +216,61 @@ function createRoom(){
  const steel=surface(0x45464a,null,58,0x959698),chrome=surface(0x9ea0a2,null,88,0xbbbbbb)
  const timber=surface(0xd0a47b,scan('grain'),18)
  const green=surface(0x51837a,null,82,0x99b5ae)
- const books=['cats','archive','shelves','aisle']
- for(const side of [-1,1]){
-  for(const [j,z] of [-9,-5,-1.42,1.44,4.9,8.85].entries()){
-   const p=new T.Group();p.position.set(side*4.97,0,z);p.rotation.y=-side*pi/2;space.add(p)
-   const which=(j+(side>0?2:0))%4,w=which===3?1.65:1.04
-   box(p,iron,0,1.185,-.169,w,2.37,.07)
-   panel(p,books[which],0,1.27,-.128,w-.02,2.08)
-   for(const a of [-1,1]){
-    box(p,iron,a*w*.5,1.17,.172,.028,2.34,.028)
-    box(p,iron,a*w*.5,1.17,.014,.025,2.34,.32)
-   }
-   for(let i=0;i<5;i++)box(p,i?green:iron,0,.225+i*.52,.015,w,.012,.33)
-   box(p,iron,0,2.34,.018,w+.03,.062,.36)
-   box(p,strip,0,2.303,.165,w-.04,.009,.02)
-   box(p,timber,0,.14,.012,w,.16,.32)
-   coating(p,0,1.25,.18,w,2.1,0,Math.sign(z))
-  }
+ // Back of the central island, facing the return aisle.
+ for(let j=0;j<6;j++){
+  const p=new T.Group();p.position.set(1.11,0,-2.36+j*1.94);p.rotation.y=pi/2;space.add(p)
+  const w=1.94
+  box(p,iron,0,1.14,-.095,w,2.28,.19)
+  panel(p,['cats','archive','shelves','aisle','cats','archive'][j],0,1.24,.006,w-.07,1.94)
+  for(const a of [-1,1])box(p,iron,a*(w*.5-.014),1.14,.015,.028,2.28,.07)
+  for(let i=0;i<4;i++)box(p,green,0,.26+i*.49,.02,w,.01,.042)
+  box(p,timber,0,.145,.014,w,.20,.02)
+  coating(p,0,1.24,.07,w,1.95,0,Math.sign(p.position.z))
  }
+ // Depth estimated from each panorama. Flatten the outer edge into the case.
+ function capture(p,key,w,h,y,depth=.31){
+  const g=new T.PlaneGeometry(w,h,143,105),v=g.attributes.position
+  const pixels=atob(reliefs[key])
+  for(let n=0;n<v.count;n++){
+   const k=Math.min(1,(.5-Math.abs(v.getX(n)/w))*28,(.5-Math.abs(v.getY(n)/h))*28)
+   v.setZ(n,depth*k*pixels.charCodeAt(n)/255)
+  }
+  g.computeVertexNormals()
+  const url='geometry/'+key+(key==='guard'?'.png':'.jpg')
+  const t=loader.load(window.offlineFigures?.[url]||url,()=>{dirty=true;refreshProbe=true})
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=6
+  const mat=new T.MeshBasicMaterial({map:t,alphaTest:.49,side:T.DoubleSide})
+  return mesh(p,g,mat,0,y,-.101,1,1,1)
+ }
+ const suit=new T.Group();space.add(suit);suit.position.set(1.01,0,-3.86);suit.rotation.y=-2.62
+ capture(suit,'guard',.936,1.73,1.131,.22)
+ box(suit,iron,0,.13,0,.86,.27,.68)
+ plane(suit,shade,0,.014,0,1.7,1.5).rotation.x=-pi/2
+ // The work table is visible between the gate and the armour in video 3.
+ const table=new T.Group();space.add(table);table.position.set(-2.04,0,-4.13)
+ box(table,timber,0,.793,0,1.68,.065,.83)
+ for(const x of [-.74,.74])for(const z of [-.34,.34])box(table,iron,x,.39,z,.037,.78,.037)
+ for(let j=0;j<5;j++){
+  const b=box(table,cream,-.55+j*.27,.838,.078*Math.cos(3*j),.243,.025,.355)
+  b.rotation.y=.17*Math.sin(j)
+  const cover=panel(table,['bluebook','scroll','plate','dragons','ink'][j],b.position.x,.852,b.position.z,.243,.355)
+  cover.rotation.x=-pi/2;cover.rotation.z=b.rotation.y
+ }
+ plane(table,shade,0,.012,0,2.85,1.97).rotation.x=-pi/2
  const red=surface(0xbfb8b2,scan('lacquer')),stone=surface(0xffffff,scan('stone'))
- const torii=new T.Group();space.add(torii)
+ box(space,timber,0,1.15,-10.212,1.52,2.3,.112)
+ for(const a of [-1,1])box(space,cream,a*.37,1.15,-10.135,.722,2.23,.04)
+ const torii=new T.Group();space.add(torii);torii.position.z=-9.62;torii.scale.set(.49,.91,1)
  for(const i of [-1,1]){
   box(torii,red,i*2.08,1.56,.36,.25,3.12,.25)
   box(torii,dark,i*2.08,.22,.36,.29,.44,.29)
   box(torii,brass,i*2.08,.46,.36,.29,.04,.29)
-  const p=new T.Group();space.add(p);p.position.set(i*2.94,0,.13)
+  const p=new T.Group();space.add(p);p.position.set(i*1.22,0,-8.92)
   plane(p,shade,0,.01,0,2.4,2.4).rotation.x=-pi/2
-  box(p,timber,0,.31,0,1.01,.62,.91)
-  box(p,stone,0,.67,0,1.06,.1,.96)
+  box(p,timber,0,.31,0,.681,.62,.68)
+  box(p,stone,0,.67,0,.718,.1,.716)
   const fox=new T.Mesh(sculpture(i>0?6:21,0,true),finish(i>0?6:21))
-  fox.scale.setScalar(1.43);fox.position.y=.719;fox.rotation.y=-i*.42;p.add(fox)
+  fox.scale.setScalar(1.19);fox.position.y=.719;fox.rotation.y=-i*.42;p.add(fox)
  }
  box(torii,red,0,2.73,.36,5.08,.142,.25)
  box(torii,red,0,3.035,.36,5.55,.22,.3)
@@ -391,7 +432,7 @@ function createRoom(){
     c.fillStyle='#efece7';c.beginPath();c.roundRect(0,0,w,h,21);c.fill()
     c.textAlign='center';c.fillStyle='#262526';c.font='bold 22px Arial'
     c.fillText('МУЗЕЙ КУКОЛ',160,55);c.font='bold 27px Georgia';c.fillText(s.name,160,119,288)
-    c.font='21px Georgia';c.fillText(rooms[Number(s.z<0)],160,162,291)
+    c.font='21px Georgia';c.fillText(rooms[Number(s.index>=12)],160,162,291)
     c.fillRect(46,195,228,1)
     const ids=themes[s.id].flat();c.font=(ids.length>10?16:21)+"px Georgia";ids.forEach((id,j)=>c.fillText(designs[id],160,239+Math.min(49,362/ids.length)*j,276))
     c.font='italic 20px Georgia';c.fillText('Кремль в Измайлово',160,627)
@@ -406,13 +447,12 @@ function createRoom(){
   plane(group,shade,x,y-.019,z,h*1.46,h*1.05).rotation.x=-pi/2
   if(hero){
    const p=group.localToWorld(V3(x+Math.min(h*.31,.139),y+h*.35,z+.082))
-   marker(p,toys[id][1],()=>examine(obj),s)
+   marker(p,toys[id][1],()=>detail(id),s)
   }
  }
- const V3=(...args)=>new T.Vector3(...args)
- for(const s of scenes){
+ function fillBay(s,group){
   s.items=[]
-  let group=new T.Group();space.add(group);group.userData.s=s;group.position.set(s.x,0,s.z);group.rotation.y=s.a
+  group.userData.s=s
   const w=s.w,open=[1,3,5].includes(s.id)
   cabinet(group,s,open,w)
   const seen=new Set()
@@ -462,16 +502,60 @@ function createRoom(){
     }
    }
   }
-  const bounds=new T.Mesh(new T.BoxGeometry(w,open?2.16:2.29,.85),new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}))
-  bounds.position.set(0,1.15,0);bounds.userData.scene=s;group.add(bounds);faces.push(bounds)
  }
- for(let z of [-8,-5.15,-2.3,2.3,5.15,8])marker(V3(0,.035,z),'Пройти дальше',()=>moveTo(0,z))
- marker(V3(0,.04,0),'Пройти через проём',()=>moveTo(0,pose.z>0?-1.5:1.5))
+ const V3=(...args)=>new T.Vector3(...args)
+ for(const s of bays.slice(1)){
+  const stop=stops[s.index]
+  if(!s.name)Object.assign(s,{name:stop.title,file:stop.key,path:stop.img})
+  const group=new T.Group();space.add(group);group.position.set(s.x,0,s.z);group.rotation.y=s.a
+  const w=s.w
+  if(s.id<12&&s.index!==5){
+   fillBay(s,group)
+   if(s.x===.76)box(group,timber,0,1.235,-.421,w,1.94,.027)
+  }else if(s.index!==5){
+   const open=[2,3,4,6,7,8,9,10,14,18,22,23].includes(s.index)
+   const height=({1:1.55,3:1.14,6:1.1,9:1.12,11:1.43,13:1.36,16:1.37,18:1.29,22:1.88})[s.index]||1.93
+   const bottom=Math.max(.268,2.18-height)
+   box(group,timber,0,bottom/2,-.01,w-.014,bottom,.79)
+   box(group,iron,0,bottom,0,w,.028,.83)
+   box(group,iron,0,bottom+height/2,-.257,w,height,.308)
+   for(const a of [-1,1]){
+    box(group,iron,a*(w*.5-.01),bottom+height*.5,-.05,.024,height,.21)
+    if(!open){
+     box(group,iron,a*(w*.5-.014),bottom+height*.5,.393,.024,height,.024)
+     coating(group,a*(w*.5-.014),bottom+height*.5,0,.787,height,1,Math.sign(s.z))
+    }
+   }
+   capture(group,stop.key,w-.035,height-.016,bottom+height*.5,open?.341:.268)
+   if(!open){
+    coating(group,0,bottom+height*.5,.398,w-.021,height,0,Math.sign(s.z))
+    box(group,iron,0,bottom+height,.002,w,.045,.838)
+    box(group,strip,0,bottom+height-.028,.319,w-.085,.011,.036)
+    for(const x of [-.28,.28])glow(group,x*w,bottom+height-.04,.326,.225)
+   }
+   sign(group,s.name,0,bottom-.086,.408,Math.min(w*.74,1.23),.119,'#302f30','#fff5dc')
+   plane(group,shade,0,.012,0,w*1.67,2.03).rotation.x=-pi/2
+   for(const pin of s.pins){
+    const point=group.localToWorld(V3((pin.x-.5)*w,bottom+(1-pin.y)*height,.427))
+    marker(point,toys[pin.toy][1],()=>detail(pin.toy),s)
+   }
+  }else marker(V3(1.32,1.05,-8.51),toys[6][1],()=>detail(6),s)
+  const b=new T.Mesh(new T.BoxGeometry(w,2.22,.84),new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}))
+  b.position.y=1.11;b.userData.scene=s;group.add(b);faces.push(b)
+ }
+ for(const s of [scenes[2]]){
+  s.items=themes[s.id].flat().map((id,i)=>({userData:{s,id,variant:0,hero:id<9}}))
+  models.push(...s.items)
+ }
+ for(const [x,z] of [[-2.95,-7.4],[.18,-6.18],[2.98,-7.1],[2.98,-4.6],[2.98,-1.7],[2.98,1.32],[2.98,4.7],[2.98,7.6],[.01,9.18],[-1.75,7.1],[-1.75,3.4],[-1.75,.12],[-1.75,-2.63]]){
+  marker(V3(x,.044,z),'Пройти сюда',()=>{stopGuide();moveTo(x,z)})
+ }
  // Batch repeated structural details without changing the raycastable toys.
  space.updateMatrixWorld(true)
  const batches=new Map()
  space.traverse(o=>{
   if(o.parent?.parent!==space&&o.parent!==space)return
+  if(o.position.y>3.32&&o.parent===space){roof.push(o);return}
   if(o.userData.step||!o.isMesh||o.geometry!==geom||!o.material.visible||o.material.transparent)return
   if(!batches.has(o.material))batches.set(o.material,[])
   batches.get(o.material).push(o)
@@ -495,24 +579,27 @@ function resize(){
  gl.setPixelRatio(Math.min(1.7,devicePixelRatio));gl.setSize(innerWidth,innerHeight)
  cam.aspect=innerWidth/innerHeight;dirty=true
 }
+const cameraSpot=s=>{
+ const d=s.index===5?3.04:(s.a===-pi/2&&s.x>4?1.88:cam.aspect<.82?2.54:2.08)
+ return safe(s.x+Math.sin(s.a)*d+(s.index===4?-.75:s.index===6?.73:0),s.z+Math.cos(s.a)*d)
+}
 function drawMap(){
  const c=map.getContext('2d')
- c.clearRect(0,0,300,510);c.save();c.translate(150,255);c.scale(23,23)
- c.strokeStyle='#c2baa4';c.lineWidth=.11;c.strokeRect(-5.2,-10.35,10.4,20.7)
- c.fillStyle='#cec4ab'
- for(let i of [-3.45,1.95])c.fillRect(i,-.14,1.5,.4)
- for(const s of scenes){
+ c.clearRect(0,0,320,550);c.save();c.translate(160,275);c.scale(25,25)
+ c.fillStyle='#21363b';c.fillRect(-5.2,-10.3,10.4,20.6)
+ c.strokeStyle='#7a8a89';c.lineWidth=.06;c.strokeRect(-5.2,-10.3,10.4,20.6)
+ c.fillStyle='#957b5b';c.fillRect(-2.87,-4.55,1.66,.84);c.fillRect(.53,-4.26,.94,.75)
+ c.fillStyle='#50696d';c.fillRect(.92,-3.36,.42,11.69)
+ for(const s of bays.slice(1)){
   c.save();c.translate(s.x,s.z);c.rotate(-s.a)
-  c.fillStyle=s===closest?'#ffd27d':'#88a7a5';c.fillRect(-s.w/2,-.33,s.w,.66)
-  c.restore()
+  c.fillStyle=s===closest?'#ffd27d':s.index===5?'#ce5047':s.index<12?'#8ebfbd':'#bcad97'
+  c.fillRect(-s.w/2,-.37,s.w,.74);c.restore()
  }
  c.translate(pose.x,pose.z);c.rotate(-pose.yaw)
- c.fillStyle='#ffdf8966';c.beginPath();c.moveTo(0,0);c.arc(0,0,2.45,-2.16,-.98);c.fill()
- c.fillStyle='#ffe0a2';c.beginPath();c.arc(0,0,.37,0,2*pi);c.fill();c.restore()
+ c.fillStyle='#ffdf8966';c.beginPath();c.moveTo(0,0);c.arc(0,0,2.4,-2.16,-.98);c.fill()
+ c.fillStyle='#ffe0a2';c.beginPath();c.arc(0,0,.33,0,2*pi);c.fill();c.restore()
 }
-// Plan a walking route between the glass cases, including their back aisles.
-const barriers=scenes.map(s=>({x:s.x,z:s.z,a:.61,b:s.w/2+.116,s}))
-for(let sign of [-1,1])barriers.push({x:sign*2.7,z:.19,a:.94,b:.66})
+const barriers=blocks
 function crosses(from,to,r,margin=0){
  let lo=0,hi=1
  for(const [key,radius] of [['x',r.a+margin],['z',r.b+margin]]){
@@ -529,7 +616,7 @@ function visible(p,ignore){
 }
 const clear=(a,b)=>!barriers.some(r=>crosses(a,b,r))
 function safe(x,z){
- const p={x:clamp(x,-4.55,4.55),z:clamp(z,-10,10)}
+ const p={x:clamp(x,-3.91,3.91),z:clamp(z,-8.04,9.52)}
  for(let r of barriers){
   if(Math.abs(p.x-r.x)<=r.a&&Math.abs(p.z-r.z)<=r.b){
    if(r.a-Math.abs(p.x-r.x)<=r.b-Math.abs(p.z-r.z))p.x=r.x+Math.sign(p.x-r.x||1)*(r.a+.02)
@@ -542,8 +629,8 @@ function route(target){
  if(clear(pose,target))return [target]
  const nodes=[pose,target]
  for(let r of barriers)for(let a of [-1,1])for(let b of [-1,1]){
-  const p={x:r.x+(r.a+.048)*a,z:r.z+(r.b+.048)*b}
-  if(clear(p,p))nodes.push(p)
+  const p={x:r.x+(r.a+.095)*a,z:r.z+(r.b+.095)*b}
+  if(clear(p,p)&&Math.abs(p.x)<4&&p.z>=-8.04&&p.z<9.55)nodes.push(p)
  }
  const costs=nodes.map(()=>Infinity),prev=[],done=new Set()
  costs[0]=0
@@ -564,62 +651,100 @@ function route(target){
 }
 function draw(){
  const {x,z,yaw,pitch,zoom}=pose
- cam.position.set(x,1.53,z);cam.rotation.set(pitch,yaw,0,'YXZ')
- cam.fov=(cam.aspect<.82?79:61);cam.zoom=zoom;cam.updateProjectionMatrix();cam.updateMatrixWorld()
- for(const {s,block,base,veil} of openDisplays)block.material=(pose.x-s.x)*Math.sin(s.a)<-.28?veil:base
- for(const {obj,s} of hideBehind)obj.visible=(pose.x-s.x)*Math.sin(s.a)>-.09
- if(refreshProbe&&performance.now()>probeTime){bakeHall();probeTime=performance.now()+700}
- else if(refreshProbe)requestAnimationFrame(()=>{dirty=true})
+ const t=overview*overview*(3-2*overview)
+ cam.position.set(x*(1-t),1.53+(Math.max(23,9.5/cam.aspect)-1.53)*t,z*(1-t))
+ cam.rotation.set(pitch+(-pi/2-pitch)*t,wrap(yaw)*(1-t),0,'YXZ')
+ cam.fov=(cam.aspect<.82?79:66);cam.zoom=zoom+(1-zoom)*t;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ space.background.set(t>.05?0x0b1c21:0xece1cf)
+ for(const o of roof)o.visible=t<.07
+ if(refreshProbe&&!t&&performance.now()>probeTime){bakeHall();probeTime=performance.now()+800}
+ else if(refreshProbe&&!t)requestAnimationFrame(()=>{dirty=true})
  gl.render(space,cam)
  let best=Infinity;closest=null
- for(const s of scenes){
-  let dx=s.x-x,dz=s.z-z,d=Math.hypot(dx,dz),a=Math.abs(wrap(Math.atan2(-dx,-dz)-yaw))
-  if(visible(s,s)&&a<.59&&d<4.2&&a*4+d<best){best=a*4+d;closest=s}
+ for(const s of bays.slice(1)){
+  const dx=s.x-x,dz=s.z-z,d=Math.hypot(dx,dz),a=Math.abs(wrap(Math.atan2(-dx,-dz)-yaw))
+  if(dx*Math.sin(s.a)+dz*Math.cos(s.a)>-.25)continue
+  if(a<.68&&d<4.2&&a*3+d<best&&visible({x:s.x+Math.sin(s.a)*.86,z:s.z+Math.cos(s.a)*.86},s)){best=a*3+d;closest=s}
  }
- inspect.hidden=!closest;$('#around').hidden=!closest
- if(closest)inspect.textContent='Игрушки · '+closest.name
- $('#roomname').textContent=rooms[Number(z<0)]
+ inspect.hidden=!closest||t>0;$('#around').hidden=!closest?.items||t>0
+ if(closest)inspect.textContent='Рассмотреть · '+closest.name
+ $('#roomname').textContent=closest?.name||(z< -3?'Японская коллекция':'Витрины')
  for(const {pos,b,s} of buttons){
   const q=pos.clone().project(cam),d=cam.position.distanceTo(pos)
-  b.hidden=q.z>1||q.z<0||Math.abs(q.x)>.95||Math.abs(q.y)>.85||!visible(pos,s)||(s?d>3.65:d<1.9||d>7.4)
+  b.hidden=t>0||q.z>1||q.z<0||Math.abs(q.x)>.95||Math.abs(q.y)>.85||(s?s!==closest||d>3.5:!visible(pos,s)||d<2||d>5.85)
+  if(guided)b.hidden=true
+  if(!s&&!b.hidden){
+   const dir=pos.clone().sub(cam.position);ray.set(cam.position,dir.normalize())
+   if((ray.intersectObjects(faces,false)[0]?.distance??Infinity)<d)b.hidden=true
+  }
   if(b.hidden)continue
   b.style.left=(q.x+1)*50+'%';b.style.top=(1-q.y)*50+'%'
   b.style.setProperty('--scale',s?1:clamp(4.3/d,.56,1.12))
  }
- drawMap();dirty=false
+ const mark=$('#here')
+ mark.hidden=t<.98
+ const layer=$('#zoneLabels')
+ if(!layer.children.length){
+  for(const [id,title] of [[5,'Ворота'],[2,'Легенды'],[7,'Самураи'],[10,'Талисманы'],[12,'Сказки'],[15,'Авторские куклы'],[17,'Стимпанк'],[19,'Литература'],[21,'Снежный город'],[23,'Монголия']]){
+   const b=document.createElement('button');b.textContent=title;b.onclick=()=>approach(bays[id]);b.dataset.i=id;layer.append(b)
+  }
+ }
+ layer.hidden=mark.hidden
+ if(!mark.hidden){
+  for(const b of layer.children){
+   const s=bays[b.dataset.i]
+   const u=new THREE.Vector3(s.x,2.22,s.z).project(cam)
+   b.style.left=(u.x+1)*50+'%';b.style.top=(1-u.y)*50+'%'
+  }
+  const q=new THREE.Vector3(x,2.23,z).project(cam)
+  mark.style.left=(q.x+1)*50+'%';mark.style.top=(1-q.y)*50+'%';mark.style.transform='translate(-50%,-50%) rotate('+(-yaw)+'rad)'
+ }
+ drawMap()
+ dirty=false
 }
 function constrain(x,z){
  const p={x:pose.x,z:pose.z},target=safe(x,z)
  if(clear(p,target))return target
- if(clear(p,{x,z:p.z}))p.x=clamp(x,-4.55,4.55)
- if(clear(p,{x:p.x,z}))p.z=clamp(z,-10,10)
+ if(clear(p,{x,z:p.z}))p.x=clamp(x,-3.91,3.91)
+ if(clear(p,{x:p.x,z}))p.z=clamp(z,-8.04,9.52)
  return p
 }
 function moveTo(x,z,yaw=pose.yaw,pitch=-.12){
  $('#hint').hidden=true
  const path=route(safe(x,z))
- if(!path.length)return
+ if(!path.length){stopGuide();return}
  const next=()=>{
   const dest=path.shift(),start={...pose},dx=dest.x-start.x,dz=dest.z-start.z
-  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:clamp(Math.hypot(dx,dz)*200,470,1550)
+  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:clamp(Math.hypot(dx,dz)*(guided?840:458)+Math.abs(wrap(yaw-start.yaw))*330,650,7800)
   const angle=path.length?Math.atan2(-dx,-dz):yaw
   flight={start,dest,duration,began:performance.now(),angle:wrap(angle-start.yaw),pitch:path.length?-.12:pitch,next:path.length?next:null}
  }
  next()
 }
-function approach(s){
- const dist=cam.aspect<.82?3.08:2.51
- moveTo(s.x+Math.sin(s.a)*dist,s.z,s.a,-.16)
+function goBay(s){
+ const dest=cameraSpot(s)
+ moveTo(dest.x,dest.z,Math.atan2(dest.x-s.x,dest.z-s.z),-.126)
 }
-function otherSide(s){
- const rear=Math.sign(pose.x-s.x)===Math.sign(s.x)
- if(rear)approach(s)
- else moveTo(s.x-Math.sin(s.a)*2.57,s.z,s.a+pi,-.15)
+function approach(s){togglePlan(0);goBay(s)}
+function togglePlan(on=1-overTarget){
+ stopGuide();flight=null;overTarget=on;dirty=true
+ $('#planBtn').textContent=on?'В зал':'Вид сверху'
+ stage.classList.toggle('above',!!on)
 }
+function nextBay(direction){
+ const n=closest?tourOrder.indexOf(closest.index):(direction>0?-1:0)
+ approach(bays[tourOrder[(n+direction+tourOrder.length)%tourOrder.length]])
+}
+function otherSide(s){approach(s)}
+let loop=0
 function tick(time){
  if(stage.hidden)return
  const dt=Math.min(.05,(time-last)/1000);last=time
- if(!modal.open&&flight){
+ if(overview!==overTarget){
+  overview+=Math.sign(overTarget-overview)*Math.min(Math.abs(overview-overTarget),dt*1.38);dirty=true
+ }
+ if(!modal.open)followFilm()
+ if(!modal.open&&flight&&!overview&&!paused){
   let {start,dest,duration,began,angle,pitch,next}=flight
   let t=clamp((time-began)/duration,0,1);t=t*t*(3-2*t)
   for(const k of ['x','z'])pose[k]=start[k]+(dest[k]-start[k])*t
@@ -627,7 +752,7 @@ function tick(time){
   dirty=true
   if(t===1){flight=null;if(next)next()}
  }
- if(!modal.open&&keys.size){
+ if(!modal.open&&keys.size&&!overTarget){
   const held=(...codes)=>Number(codes.some(k=>keys.has(k)))
   pose.yaw+=(held('ArrowLeft')-held('ArrowRight'))*dt*1.7
   const forward=(held('KeyW','ArrowUp')-held('KeyS','ArrowDown'))*dt*2.7
@@ -637,19 +762,20 @@ function tick(time){
   dirty=true
  }
  if(dirty)draw()
- requestAnimationFrame(tick)
+ loop=requestAnimationFrame(tick)
 }
 function step(n){
+ stopGuide()
  const x=-n*Math.sin(pose.yaw),z=-n*Math.cos(pose.yaw)
  for(let t=1.6;t>.05;t-=.085){
   const dest={x:pose.x+t*x,z:pose.z+t*z}
   if(clear(pose,dest)){moveTo(dest.x,dest.z);break}
  }
 }
-function turnBy(n){moveTo(pose.x,pose.z,pose.yaw-n*pi/4,pose.pitch)}
-function zoomBy(n){flight=null;pose.zoom=clamp(pose.zoom*n,.76,3.8);dirty=true}
+function turnBy(n){stopGuide();moveTo(pose.x,pose.z,pose.yaw-n*pi/4,pose.pitch)}
+function zoomBy(n){stopGuide();flight=null;pose.zoom=clamp(pose.zoom*n,.76,3.8);dirty=true}
 function tour(){
- if(!pano.hidden)closePano()
+ if(!pano.hidden){enterFromHall=false;closePano()}
  if(!stage.hidden)return true
  try{if(!ready)createRoom()}catch(e){console.error(e);directory(true);return false}
  stage.hidden=false;$('main').inert=true;document.body.style.overflow='hidden';resize()
@@ -664,17 +790,21 @@ function toggleView(){
 }
 $('#focusMode').onclick=toggleView
 function leave(){
+ if(['#walk','#journey'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search)
+ stopGuide();overTarget=overview=0;stage.classList.remove("above");$("#planBtn").textContent="Вид сверху"
  if(stage.classList.contains('quiet'))toggleView()
- stage.hidden=true;keys.clear();flight=drag=null;$('main').inert=false;document.body.style.overflow='';$('.gold').focus()
+ cancelAnimationFrame(loop);stage.hidden=true;keys.clear();flight=drag=null;$('main').inert=false;document.body.style.overflow='';$('.gold').focus()
 }
 function locate(i){
  const p=exhibits.find(e=>e.toy===i),s=scenes.find(s=>s.file===p?.scene)
  modal.close();if(s&&tour())approach(s)
 }
 function directory(fallback=false){
- const list=rooms.map((name,r)=>'<h3>'+name+'</h3><div class="rooms">'+scenes.slice(r*6,r*6+6).map(s=>'<button onclick="'+(fallback?'full':'go')+'('+s.id+')"><img src="'+s.path+'" alt="">'+s.name+'</button>').join('')+'</div>').join('')
- show('Витрины', (fallback?'<p>Браузер не смог открыть 3D-зал. Доступны полные виды витрин и видео.</p>':'<p>Выберите витрину, чтобы подойти к ней.</p>')+list)
+ if(guided&&!paused)startGuide()
+ const list=stops.slice(1).map((s,j)=>'<button onclick="'+(fallback?'explore':'walkTo')+'('+(j+1)+')"><img loading="lazy" src="'+s.img+'" alt="">'+s.title+'</button>').join('')
+ show('Витрины','<p>Порядок экспозиций восстановлен по съёмке. Размеры и расстояния приблизительны.</p><div class="rooms">'+list+'</div>')
 }
+function walkTo(i){modal.close();approach(bays[i])}
 function go(i){modal.close();approach(scenes[i])}
 function full(i){
  const s=scenes[i]
@@ -689,20 +819,25 @@ function movie(i){
  $('article').innerHTML='<video controls playsinline muted autoplay aria-label="'+scenes[i].name+'" src="tour/'+scenes[i].file+'.mp4"></video>'
 }
 function help(){
- show('Как ходить по музею','<p>Нажмите на пол или на стрелку, чтобы пройти вперёд. Потяните экран для обзора. На клавиатуре используйте WASD для ходьбы и стрелки для поворота и движения.</p><p>Кнопка с четырьмя уголками или клавиша H скрывает и возвращает интерфейс. План показывает ваше положение. Нажмите на нужное место или выберите витрину в меню. За витринами есть проходы. Обойдите шкаф по плану или выберите «Обойти» в меню витрины.</p><p>Нажмите на витрину, чтобы подойти. Нажмите на игрушку и поворачивайте её пальцем или мышью. Кнопка «Игрушки» открывает список фигурок, снимки и видео.</p><button class="visit" onclick="about()">О музее</button>')
+ if(guided&&!paused)startGuide()
+ show('Как осмотреть зал','<p>Потяните экран, чтобы осмотреться. Нажмите на пол, чтобы подойти, или на витрину, чтобы повернуться к ней. Для непрерывного движения нажмите «С видео». На клавиатуре работают WASD и стрелки.</p><p>«Вид сверху» покажет ваше положение и расположение витрин. Выберите место на плане, чтобы пройти к нему. Положение витрин и расстояния оценены по съёмке.</p><p>«Рассмотреть» открывает исходный вид, а «Игрушки» — объёмные модели. Нажмите H, чтобы скрыть кнопки.</p><button class="visit" onclick="about()">О музее</button>')
 }
-inspect.onclick=()=>{if(closest)caseList(closest)}
+function examineBay(s){
+ if(!s)return
+ stopGuide();flight=null;enterFromHall=true;explore(s.index)
+}
+inspect.onclick=()=>examineBay(closest)
 map.onclick=e=>{
- const x=(e.offsetX/map.clientWidth*300-150)/23,z=(e.offsetY/map.clientHeight*510-255)/23
- const s=scenes.find(s=>Math.abs(s.x-x)<.6&&Math.abs(s.z-z)<1.1)
- if(s)approach(s);else moveTo(x,z)
+ const x=(e.offsetX/map.clientWidth*320-160)/25,z=(e.offsetY/map.clientHeight*550-275)/25
+ const s=bays.slice(1).find(s=>Math.hypot(s.x-x,s.z-z)<1.07)
+ if(s)approach(s);else {togglePlan(0);moveTo(x,z)}
 }
 view.onpointerdown=e=>{
  if(e.target!==gl.domElement)return
- flight=null;drag={x:e.clientX,y:e.clientY,a:pose.yaw,p:pose.pitch};view.setPointerCapture(e.pointerId)
+ stopGuide();flight=null;drag={x:e.clientX,y:e.clientY,a:pose.yaw,p:pose.pitch};view.setPointerCapture(e.pointerId)
 }
 view.onpointermove=e=>{
- if(!drag)return
+ if(!drag||overTarget)return
  const scale=1.75/Math.max(470,innerWidth)/pose.zoom
  pose.yaw=drag.a+(e.clientX-drag.x)*scale;pose.pitch=clamp(drag.p+(e.clientY-drag.y)*scale,-1.23,1.1);dirty=true
 }
@@ -713,29 +848,30 @@ view.onpointerup=e=>{
  if(!click)return
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
  const hit=ray.intersectObjects(faces,false)[0]
- const obj=ray.intersectObjects([...models,...tags],false)[0]
- if(obj&&obj.distance<5.4&&(!hit||obj.distance<hit.distance+1.04)){
-  examine(obj.object.userData.object||obj.object)
- }else if(hit){
+ if(!overTarget&&hit&&hit.object.userData.scene===closest&&hit.distance<3.2){
+  const found=ray.intersectObjects([...(closest.items||[]).filter(o=>o.isMesh),...tags],false)[0]
+  if(found&&found.distance<hit.distance+1.12){examine(found.object.userData.object||found.object);return}
+ }
+ if(hit){
   const s=hit.object.userData.scene
-  if(closest===s&&hit.distance<3.6)caseList(s)
+  if(!overTarget&&closest===s&&hit.distance<2.8)examineBay(s)
   else approach(s)
  }else if(ray.ray.direction.y<-.01){
-  const v=ray.ray.at(-1.53/ray.ray.direction.y,new THREE.Vector3())
-  moveTo(v.x,v.z)
+  const v=ray.ray.at(-cam.position.y/ray.ray.direction.y,new THREE.Vector3())
+  togglePlan(0);moveTo(v.x,v.z)
  }
 }
 view.onwheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015))}
 window.addEventListener('keydown',e=>{
  if(stage.hidden||modal.open)return
  if(e.code==='KeyH'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey){toggleView();return}
- if(e.key==='Escape'){if(stage.classList.contains('quiet'))toggleView();else leave();return}
+ if(e.key==='Escape'){if(guided){flight=null;stopGuide();return}if(overTarget)togglePlan(0);else if(stage.classList.contains('quiet'))toggleView();else leave();return}
  if(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){
-  e.preventDefault();keys.add(e.code);flight=null;$('#hint').hidden=true
+  e.preventDefault();stopGuide();keys.add(e.code);flight=null;$('#hint').hidden=true
  }
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('blur',()=>keys.clear())
 window.addEventListener('resize',resize)
-modal.addEventListener('close',()=>{if($('video'))$('article').replaceChildren()})
-$("#around").onclick=()=>{if(closest)otherSide(closest)}
+modal.addEventListener('close',()=>{if($('article video'))$('article').replaceChildren()})
+$("#around").onclick=()=>{if(closest?.items){stopGuide();flight=null;caseList(closest)}}

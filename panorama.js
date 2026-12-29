@@ -8,16 +8,17 @@ const stops=[
  return {key,title:title||scene.name,img:dir+'/'+key+'.jpg',video:dir!=='media'&&!photo?dir+'/'+key+'.mp4':null,pins:exhibits.filter(p=>p.scene===key)}
 })
 const pano=$('#pano'),screenP=$('#lens'),ctxP=screenP.getContext('2d',{alpha:false})
-let stopIndex=0,sourceP=null,travel=0,panX=.5,panY=.5,mag=1,frameP=null
+let hallOrigin=-1,stopIndex=0,sourceP=null,travel=0,panX=.5,panY=.5,mag=1,frameP=null
 const fingers=new Map()
 function closePano(){
+ const back=enterFromHall;enterFromHall=false
  travel++;pano.hidden=true;fingers.clear();$('main').inert=false;document.body.style.overflow=''
  if(location.hash.startsWith('#panorama'))history.replaceState(null,'',location.pathname+location.search)
- $('.intro .gold').focus()
+ if(back){if(tour()&&stopIndex!==hallOrigin&&stopIndex)approach(bays[stopIndex])}else $('.intro .gold').focus()
 }
 function explore(index=0,focus=null){
  if(modal.open)modal.close()
- if(!stage.hidden)leave()
+ if(!stage.hidden){enterFromHall=true;hallOrigin=index;leave()}
  const ticket=++travel
  index=(index+stops.length)%stops.length
  const to=stops[index],im=new Image()
@@ -115,8 +116,9 @@ function clipP(){
  $('article').innerHTML='<video controls playsinline muted autoplay aria-label="'+s.title+'" src="'+s.video+'"></video>';modal.showModal()
 }
 function visitModel(){
- const id=[0,0,0,0,1,2,3,3,4,4,5,5,6,6,7,8,8,9,8,8,8,10,11,11][stopIndex]
- closePano();if(tour())approach(scenes[id])
+ const from=enterFromHall
+ enterFromHall=false;closePano()
+ if(tour()&&stopIndex&&(!from||hallOrigin!==stopIndex))approach(bays[stopIndex])
 }
 screenP.onpointerdown=e=>{
  if(!frameP)return
@@ -158,6 +160,8 @@ guide.onpointerdown=e=>{guide.setPointerCapture(e.pointerId);seekGuide(e)}
 guide.onpointermove=e=>{if(guide.hasPointerCapture(e.pointerId))seekGuide(e)}
 const direct=stops.findIndex(s=>location.hash==='#panorama-'+s.key)
 if(direct>=0)explore(direct)
+else if(location.hash==='#walk')tour()
+else if(location.hash==='#journey'&&tour())startGuide()
 function focusExhibit(i){
  const p=exhibits.find(p=>p.toy===i)
  if(!stage.hidden)return locate(i)

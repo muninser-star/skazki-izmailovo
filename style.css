@@ -211,3 +211,36 @@ dialog:has(.viewer){width:min(980px,94vw);max-height:94svh}
 #panGuide{position:absolute;z-index:1;top:82px;left:3%;width:154px;height:63px;background-size:100% 100%;border:1px solid #fff8;border-radius:9px;overflow:hidden;cursor:crosshair;touch-action:none;box-shadow:0 3px 12px #0003}
 #panGuide div{position:absolute;box-shadow:0 0 0 200px #02161c8c;border:2px solid #f9d48f;pointer-events:none}
 @media(max-width:700px){#panGuide{top:74px;width:116px;height:48px}#aisleP{left:54%;bottom:26%}}
+#guide{margin-left:auto;background:#edca86;color:#14242a}
+#here{pointer-events:none;position:absolute;z-index:3;font-size:0;width:22px;height:22px;background:#ffe0a2;border:3px solid white;border-radius:50%;box-shadow:0 0 0 8px #f4c96855}
+#here:before{content:'';position:absolute;left:0;top:-21px;border:8px solid transparent;border-bottom:10px solid white}
+.above :is(#map,.controls,.zoom,#hint,.caseActions){display:none}
+#tour.above:after{content:"Выберите витрину или место на полу";position:absolute;bottom:5%;left:50%;transform:translateX(-50%);background:#07171dee;border-radius:32px;padding:12px 20px;width:max-content;pointer-events:none}
+#pick{max-width:34vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){
+ #guide,#planBtn,#pick{font-size:12px!important;padding:0 10px!important;height:39px}
+ #pick{max-width:25vw;margin:0}#pick span{display:none}
+ #tour .topbar{padding:0;gap:4px}#tour #help{display:none}
+ #tour .controls button{width:34px}
+ #tour .caseActions{max-width:calc(100vw - 42px)}
+ #tour.above:after{font-size:13px}
+}
+#zoneLabels{position:absolute;inset:0;pointer-events:none;z-index:2}
+#zoneLabels button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);white-space:nowrap;background:#10262cee;border:1px solid #fff4;padding:7px 12px;border-radius:20px;font-size:13px;box-shadow:0 3px 10px #0005}
+@media(max-width:700px){#zoneLabels button{font-size:11px;padding:6px 7px}.above #map{display:none}}
+#footage{position:absolute;z-index:4;right:2vw;top:15%;width:min(27vw,34vh);border-radius:16px;background:#07171dee;overflow:hidden;border:1px solid #fff3;box-shadow:0 12px 40px #0006}
+#footage.wideFilm{width:min(90vw,39vh);top:12%;right:50%;transform:translateX(50%)}
+#original{width:100%;height:auto;aspect-ratio:9/16;object-fit:contain}
+#part,.transport,#linkNote{font-size:13px;text-align:center;padding:11px 6px}
+.transport{display:flex;align-items:center;justify-content:space-between;padding:0 5px}
+.transport button{padding:9px;font-size:19px}
+#jump{font-size:13px;color:var(--gold)}
+#linkNote{display:none}
+.linking #original{visibility:hidden}
+.linking #linkNote{display:block;position:absolute;top:43%;width:100%}
+.following :is(.caseActions,.controls,.zoom,#hint){display:none}
+@media(max-width:700px){
+ #footage{width:min(39vw,31vh);top:auto;bottom:2vh;right:3%}
+ #footage.wideFilm{top:auto;bottom:4vh;width:min(78vw,40vh)}
+ #part{font-size:11px}#jump{font-size:11px}.transport button{padding:7px 4px}
+}

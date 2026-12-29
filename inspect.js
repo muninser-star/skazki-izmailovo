@@ -1,7 +1,7 @@
 let preview,rotator
 function caseList(s){
  const names=s.items.map((obj,i)=>'<button onclick="examine(scenes['+s.id+'].items['+i+'])">'+designs[obj.userData.id]+'</button>')
- show(s.name,'<div class="options"><button onclick="modal.close();otherSide(scenes['+s.id+'])">Обойти витрину</button><button onclick="full('+s.id+')">Фото витрины</button>'+(s.clip?'<button onclick="movie('+s.id+')">▶ Видео</button>':'')+'</div><p>Выберите игрушку, чтобы рассмотреть её со всех сторон.</p><div class="parts">'+names.join('')+'</div>')
+ show(s.name,'<div class="options"><button onclick="modal.close();otherSide(scenes['+s.id+'])">Подойти к витрине</button><button onclick="full('+s.id+')">Фото витрины</button>'+(s.clip?'<button onclick="movie('+s.id+')">▶ Видео</button>':'')+'</div><p>Выберите игрушку, чтобы рассмотреть её со всех сторон.</p><div class="parts">'+names.join('')+'</div>')
 }
 function examine(obj){
  const {id,variant,s}=obj.userData
