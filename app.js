@@ -37,7 +37,7 @@ function show(title,html,img='',label=''){
 modal.onclick=e=>{if(e.target===modal)modal.close()}
 function detail(i){
  let [img,name,author,desc,note]=toys[i]
- show(name,'<p>'+desc+'</p>'+(note?'<p><small>'+note+'</small></p>':'')+'<button class="visit" onclick="detail('+(i+1)%toys.length+')">Следующий экспонат →</button><button class="gold locate" onclick="locate('+i+')">К витрине</button><button class="visit locate" onclick="showModel('+i+')">Повернуть в 3D</button>',img,author)
+ show(name,'<p>'+desc+'</p>'+(note?'<p><small>'+note+'</small></p>':'')+'<button class="visit" onclick="detail('+(i+1)%toys.length+')">Следующий экспонат →</button><button class="gold locate" onclick="focusExhibit('+i+')">К витрине</button><button class="visit locate" onclick="showModel('+i+')">Повернуть в 3D</button>',img,author)
 }
 function collection(){show('Экспонаты','<div class="grid">'+toys.map((t,i)=>'<button onclick="detail('+i+')"><img src="'+src(i)+'" alt="">'+t[1]+'</button>').join('')+'</div>')}
 const official='<a target="_blank" rel="noopener" href="https://www.kremlin-izmailovo.com/muzey-avtorskikh-kukol-skazki-na-vse-vremena">Страница музея ↗</a>'
@@ -76,5 +76,5 @@ const exhibits=[
 window.addEventListener('keydown',e=>{
  if(modal.open)return
  if(e.key==='Escape')$('nav').classList.remove('open')
- if($('#tour').hidden&&['ArrowRight','ArrowLeft'].includes(e.key))selectToy(current+(e.key==='ArrowRight'?1:-1))
+ if($('#tour').hidden&&$('#pano').hidden&&['ArrowRight','ArrowLeft'].includes(e.key))selectToy(current+(e.key==='ArrowRight'?1:-1))
 })

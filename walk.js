@@ -2,15 +2,15 @@
 const stage=$('#tour'),view=$('#view'),map=$('#map'),spots=$('#spots'),inspect=$('#inspect')
 const rooms=['Японская коллекция','Сказки и фантазии']
 const pi=Math.PI, clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-const pose={x:.55,z:9.78,yaw:.52,pitch:-.095,zoom:1}
+const pose={x:.55,z:9.28,yaw:.55,pitch:-.095,zoom:1}
 const layout=[
- [-2.26,7.85,1],[-2.26,5.1,1],[-2.26,2.35,1],[2.26,2.35,-1],[2.26,5.1,-1],[2.26,7.85,-1],
- [-2.26,-2.35,1],[-2.26,-5.1,1],[-2.26,-7.85,1],[2.26,-7.85,-1],[2.26,-5.1,-1],[2.26,-2.35,-1]
+ [-2.19,7.18,1],[-2.19,4.98,1],[-2.19,2.76,1],[2.21,2.51,-1],[2.21,4.87,-1],[2.21,7.08,-1],
+ [-2.28,-2.84,1],[-2.28,-5.03,1],[-2.28,-7.18,1],[2.12,-7.22,-1],[2.12,-4.99,-1],[2.12,-2.83,-1]
 ]
 const models=[],tags=[],hideBehind=[],openDisplays=[]
 for(const s of scenes){
  const [x,z,r]=layout[s.id],a=r*pi/2
- const w=[1.54,1.5,1.56,1.42,1.73,1.51,1.57,1.61,1.9,1.47,1.57,1.5][s.id]
+ const w=[2.1,1.96,1.64,2.1,2.08,1.91,2.02,1.95,2.02,1.5,1.67,1.91][s.id]
  Object.assign(s,{x,z,a,w,h:w/s.aspect,pins:exhibits.filter(e=>e.scene===s.file)})
 }
 let gl,cam,space,ray,ready=false,dirty=true,last=0,flight=null,drag=null,closest=null
@@ -312,6 +312,27 @@ function createRoom(){
   }
   box(group,wood,0,.192,0,w-.048,.165,.784)
   box(group,iron,0,.284,0,w,.032,.827)
+  if(s.id===1){
+   const red=surface(0xa41f32),veil=red.clone()
+   veil.transparent=true;veil.opacity=.065;veil.depthWrite=false
+   for(let j=0;j<5;j++){
+    const y=1.789-j*.293,z=-.37+j*.184
+    const block=box(group,red,0,(y+.292)*.5,z,w,y-.292,.187)
+    block.userData.step=true;openDisplays.push({s,block,base:red,veil})
+    box(group,red,0,y,z,w,.012,.191)
+    box(group,brass,0,y+.004,z,.38,.008,.189)
+    for(const a of [-1,1])box(group,iron,a*(w*.5-.032),(y+.29)*.5,z,.021,y-.29,.021)
+   }
+   foldingScreen(group,0,1.798,-.458,1.13,.377,'fan')
+   for(const a of [-1,1]){
+    const x=a*.819
+    box(group,foot,x,1.831,-.36,.165,.075,.16)
+    box(group,iron,x,1.97,-.36,.023,.24,.023)
+    mesh(group,new T.CylinderGeometry(.104,.075,.229,8),light,x,2.035,-.36,1,1,1)
+    box(group,foot,x,2.16,-.36,.215,.024,.22);glow(group,x,2.04,-.23,.56)
+   }
+   return
+  }
   if(open){
    const base=surface(fabrics[s.id],null,5,0x111111)
    const veil=base.clone();veil.transparent=true;veil.opacity=.065;veil.depthWrite=false
@@ -328,18 +349,8 @@ function createRoom(){
    runner(group,s,w,base,veil)
    const arts=s.id===1?['fan','lacquer','dragons']:s.id===3?['screen','brush','scroll']:['fan','screen','brush']
    foldingScreen(group,0,1.723,-.447,w*.87,.473,arts[0])
-   if(s.id!==5)foldingScreen(group,-w*.315,1.23,-.047,w*.29,.398,arts[1])
-   foldingScreen(group,w*.31,.74,.212,w*.313,.411,arts[2])
-   if(s.id===1){
-    for(const a of [-1,1]){
-     const x=a*.594
-     box(group,foot,x,1.76,-.28,.19,.09,.19)
-     box(group,iron,x,1.929,-.28,.024,.35,.024)
-     mesh(group,new T.CylinderGeometry(.113,.079,.26,8),light,x,2.04,-.28,1,1,1)
-     for(const k of [-1,1])box(group,iron,x+k*.072,2.04,-.221,.009,.264,.009).rotation.z=-k*.12
-     box(group,foot,x,2.179,-.28,.236,.024,.23);glow(group,x,2.04,-.175,.63)
-    }
-   }
+
+
    return
   }
   for(const a of [-1,1]){
@@ -382,7 +393,7 @@ function createRoom(){
     c.fillText('МУЗЕЙ КУКОЛ',160,55);c.font='bold 27px Georgia';c.fillText(s.name,160,119,288)
     c.font='21px Georgia';c.fillText(rooms[Number(s.z<0)],160,162,291)
     c.fillRect(46,195,228,1)
-    themes[s.id].flat().forEach((id,j)=>c.fillText(designs[id],160,260+49*j,276))
+    const ids=themes[s.id].flat();c.font=(ids.length>10?16:21)+"px Georgia";ids.forEach((id,j)=>c.fillText(designs[id],160,239+Math.min(49,362/ids.length)*j,276))
     c.font='italic 20px Georgia';c.fillText('Кремль в Измайлово',160,627)
    })
    plane(group,new T.MeshBasicMaterial({map:info,color:0xdfdedf,alphaTest:.5}),-w/2+.128,1.6,.41,.186,.392)
@@ -394,7 +405,7 @@ function createRoom(){
   obj.userData={id,variant,s,hero};group.add(obj);models.push(obj);s.items.push(obj)
   plane(group,shade,x,y-.019,z,h*1.46,h*1.05).rotation.x=-pi/2
   if(hero){
-   const p=group.localToWorld(V3(x+.149,y+h*.35,z+.082))
+   const p=group.localToWorld(V3(x+Math.min(h*.31,.139),y+h*.35,z+.082))
    marker(p,toys[id][1],()=>examine(obj),s)
   }
  }
@@ -405,8 +416,8 @@ function createRoom(){
   const w=s.w,open=[1,3,5].includes(s.id)
   cabinet(group,s,open,w)
   const seen=new Set()
-  for(let row=0;row<3;row++){
-   const ids=themes[s.id][row],y=open?1.706-row*.49:1.55-row*.628
+  for(let row=0;row<themes[s.id].length;row++){
+   const ids=themes[s.id][row],y=s.id===1?1.789-row*.293:open?1.706-row*.49:1.55-row*.628
    if(!open){
     if(row<2)coating(group,0,y,0,w-.034,.79,2,Math.sign(s.z))
     for(const d of [-1,1]){
@@ -416,25 +427,37 @@ function createRoom(){
     const name=library[s.id][row]
     if(name)book(group,name,(row===1?-1:1)*(ids.length===3?.34:.24),y+.009)
    }
+   const festive=s.id===1
+   const maxHeight=festive?.251:open?.41:.513
+   const widths=ids.map(id=>{
+    const [,u,v]=artifacts[id]
+    return clamp(u/v,.47,1.65)*([144,145,152,153,154,165,166,22,23].includes(id)?.68:1)
+   })
+   const usable=(w-.102)*(festive&&row<2?.65:1)
+   const sum=widths.reduce((a,b)=>a+b,0)
+   const factor=Math.min(maxHeight,(usable-.024*ids.length)/sum)
+   const gutter=(usable-sum*factor)/ids.length
+   let start=-usable/2
    for(let j=0;j<ids.length;j++){
-    const id=ids[j],x=(j-(ids.length-1)/2)*(w-.13)/ids.length
+    const id=ids[j],span=widths[j]*factor+gutter,x=start+span*.5
+    start+=span
     const hero=s.pins.some(p=>p.toy===id)&&!seen.has(id)
     if(hero)seen.add(id)
     const v=hero?0:(s.id*3+row*2+j)%6
-    const z=open?-.284+row*.296:(j%2===1?.098:-.018)
-    const h=(open?.405:.507)*(hero?1.11:1-((j+row*3)%4)*.035)
-    const pedestal=.146
+    const z=festive?-.37+row*.184:open?-.284+row*.296:(j%2===1?.144:-.014)
+    const h=Math.min(maxHeight*(hero?1.08:1),widths[j]*factor*artifacts[id][2]/artifacts[id][1])*(hero?1:1-((j+row*3)%4)*.023)
+    const pedestal=Math.min(festive?.079:.146,span*.425,h*.365)
     const pedestalMat=[1,3].includes(s.id)?iron:[10,11].includes(s.id)?porcelain:foot
     if(open)plane(group,shade,x,y+.021,z,.635,.48).rotation.x=-pi/2
     mesh(group,new T.CylinderGeometry(pedestal,pedestal+.008,.021,32),pedestalMat,x,y+(open?.032:.019),z,1,1,1)
-    if(s.id===3&&row===0){
+    if(s.id===3&&row===0&&id!==138){
      for(const k of [-1,1])for(const a of [-1,1])box(group,brass,x+a*.196,y+.248,z+k*.148,.008,.484,.008)
      box(group,iron,x,y+.49,z,.411,.017,.32)
      coating(group,x,y+.248,z+.15,.396,.466,0,1)
     }
     place(group,s,id,v,x,y+(open?.043:.034),z,h,((s.id+j*3+row)%5-2)*.09,hero)
     {
-     const label=sign(group,designs[id],x,y+.052,open?.472-(2-row)*.295:.329,.21,.06,'#fffbed','#24232a')
+     const label=sign(group,designs[id],x,y+.052,festive?z+.084:open?.472-(2-row)*.295:.329,Math.min(span*.91,.205),festive?.038:.05,'#fffbed','#24232a')
      label.rotation.x=-.49;label.userData.object=s.items.at(-1);tags.push(label)
     }
    }
@@ -488,7 +511,7 @@ function drawMap(){
  c.fillStyle='#ffe0a2';c.beginPath();c.arc(0,0,.37,0,2*pi);c.fill();c.restore()
 }
 // Plan a walking route between the glass cases, including their back aisles.
-const barriers=scenes.map(s=>({x:s.x,z:s.z,a:.61,b:1.13,s}))
+const barriers=scenes.map(s=>({x:s.x,z:s.z,a:.61,b:s.w/2+.116,s}))
 for(let sign of [-1,1])barriers.push({x:sign*2.7,z:.19,a:.94,b:.66})
 function crosses(from,to,r,margin=0){
  let lo=0,hi=1
@@ -626,6 +649,7 @@ function step(n){
 function turnBy(n){moveTo(pose.x,pose.z,pose.yaw-n*pi/4,pose.pitch)}
 function zoomBy(n){flight=null;pose.zoom=clamp(pose.zoom*n,.76,3.8);dirty=true}
 function tour(){
+ if(!pano.hidden)closePano()
  if(!stage.hidden)return true
  try{if(!ready)createRoom()}catch(e){console.error(e);directory(true);return false}
  stage.hidden=false;$('main').inert=true;document.body.style.overflow='hidden';resize()

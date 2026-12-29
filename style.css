@@ -182,3 +182,32 @@ dialog:has(.viewer){width:min(980px,94vw);max-height:94svh}
 #tour.quiet #focusMode:hover,#tour.quiet #focusMode:focus-visible{opacity:1}
 @media(max-width:700px){#focusMode{width:39px;height:39px}#pick{padding-inline:9px;font-size:13px}}
 @media(max-width:370px){#pick span{display:none}.topbar{padding:0;gap:4px}#pick{font-size:12px}}
+#pano{position:fixed;inset:0;isolation:isolate;background:#061316;z-index:5}
+#lens{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#lens:active{cursor:grabbing}
+#pano:after{content:'';position:absolute;inset:0;background:linear-gradient(#04121680,transparent 19%,transparent 71%,#041216e8);pointer-events:none}
+#pPins,.pTop,.pZoom,.pBottom,#statusP{position:absolute;z-index:1}
+#pPins{inset:0;pointer-events:none}#pPins button{pointer-events:auto}
+.pTop,.pBottom{left:3%;right:3%;display:flex;align-items:center;gap:10px;pointer-events:none}
+.pTop{top:max(18px,env(safe-area-inset-top))}.pTop button,.pBottom button{pointer-events:auto}
+.pTop button,.pZoom,.pBottom>button,#statusP{border-radius:40px;border:1px solid #fff4;background:#07171dce;backdrop-filter:blur(14px);box-shadow:0 4px 18px #0002}
+.pTop button{height:45px;padding:0 20px}
+.pTop button:nth-child(2){margin-left:auto}
+.pTop button:last-child{padding:0;width:45px;font-size:26px}
+.pZoom{right:3%;top:43%;display:grid}
+.pZoom button,.pBottom>button{font-size:26px;width:46px;height:46px}
+.pBottom{bottom:max(20px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr minmax(270px,40%) 1fr;text-align:center;text-shadow:0 1px 5px #000}
+.pBottom small{letter-spacing:.18em;color:#ffe0a2}.pBottom strong{display:block;font:normal clamp(23px,2.4vw,36px) Georgia;margin:4px auto}
+.pBottom div button{font-size:14px;padding:7px 12px;text-shadow:inherit}
+.pBottom>button{display:flex;gap:14px;align-items:center;justify-content:center;width:fit-content;height:auto;min-width:48px;min-height:48px;padding:4px 20px}
+.pBottom>button:last-child{justify-self:end}
+.pBottom span{font-size:14px}
+#statusP{top:45%;left:50%;transform:translateX(-50%);padding:14px}
+.rooms button[aria-current]{color:var(--gold)}
+@media(max-width:850px){.pBottom span{display:none}.pBottom>button{padding:0}.pBottom{grid-template-columns:48px 1fr 48px;gap:4px}.pTop button{padding:0 14px;font-size:14px}.pBottom strong{font-size:21px}.pBottom div button{padding:6px 7px}.pZoom button{width:40px;height:40px}}
+@media(max-height:500px){.pBottom{bottom:4px}.pBottom small{display:none}.pBottom strong{font-size:18px}.pTop{top:8px}}
+#aisleP{position:absolute;left:62%;bottom:23%;border:2px solid #fff9;background:#07171d52;box-shadow:0 6px 12px #0005;border-radius:50%;width:86px;height:43px;z-index:1;transform:translateX(-50%)}
+#aisleP:hover{background:#07171dbc}
+#panGuide{position:absolute;z-index:1;top:82px;left:3%;width:154px;height:63px;background-size:100% 100%;border:1px solid #fff8;border-radius:9px;overflow:hidden;cursor:crosshair;touch-action:none;box-shadow:0 3px 12px #0003}
+#panGuide div{position:absolute;box-shadow:0 0 0 200px #02161c8c;border:2px solid #f9d48f;pointer-events:none}
+@media(max-width:700px){#panGuide{top:74px;width:116px;height:48px}#aisleP{left:54%;bottom:26%}}
