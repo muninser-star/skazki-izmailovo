@@ -142,3 +142,36 @@ dialog:has(video){width:min(48svh,95vw)}
 #tag b{max-width:15vw;white-space:normal;text-align:left}
 #thumbs{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){#thumbs{scroll-behavior:auto}button{transition:none}}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;counter-reset:shelf}
+.parts button{font-size:15px;text-align:left;background:#ffffff0d;border-radius:8px;padding:12px}
+.parts button:before{counter-increment:shelf;content:counter(shelf) "  ";color:var(--gold)}
+dialog:has(.viewer){width:min(980px,94vw);max-height:94svh}
+.viewer{display:grid;grid-template-columns:55% 45%;width:100%;min-width:0}
+.model{position:relative;background:radial-gradient(ellipse at 46% 41%,#62777c,#233b42 62%,#12282d);min-width:0}
+#orb{height:clamp(340px,63svh,650px);cursor:grab;touch-action:none}
+#orb:active{cursor:grabbing}
+.rotatebuttons,.size,.pair{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 0}
+.rotatebuttons button,.size button,.pair button{padding:9px 14px;border:1px solid #fff4;border-radius:24px}
+.rotatebuttons button:not(:nth-child(2)),.size button{font-size:22px;padding:6px 12px}
+.caption{align-self:center;padding:46px 32px 26px;min-width:0}
+.caption h2{margin-bottom:12px}
+.caption small,.pair{color:var(--gold)}
+.caption .options{justify-content:start;gap:8px}
+.caption .options button{padding:9px 12px}
+.size{font-size:14px;justify-content:space-between}
+.pair{justify-content:space-between;padding-top:24px}
+.pair button{padding:0;border:0}
+@media(max-width:740px){
+ .viewer{display:block}
+ #orb{height:43svh}
+ .caption{padding:20px}
+ .caption p{font-size:14px;margin:6px 0}
+ .caption h2{font-size:28px}
+ .rotatebuttons{padding:4px 0 12px}
+ .caption .options{margin-top:5px;font-size:14px}
+}
+.caseActions{position:absolute;bottom:94px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:6px;max-width:96vw}
+.caseActions #inspect{position:static;transform:none;width:max-content;max-width:none}
+#around{background:#07171de6;border:1px solid #fff4;padding:10px 18px;font-size:15px;border-radius:26px}
+@media(max-width:700px){.caseActions{bottom:76px;max-width:calc(100vw - 120px)}.caseActions #inspect{padding:9px 10px;font-size:13px;width:auto}#around{padding:8px;font-size:13px}}
+@media(max-height:500px){.caseActions{bottom:68px}}
